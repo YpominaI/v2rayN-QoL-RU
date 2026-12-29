@@ -1,5 +1,10 @@
 # История выпусков v2rayN QoL RU
 
+## [7.25.6 QoL RU, тестовые пакеты Desktop 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3-desktop.1)
+
+- Для Windows ARM64 и x86 доступны ZIP, для Linux x64 и ARM64 доступны ZIP, DEB и RPM. Для macOS Apple Silicon подготовлен переносной ZIP без `.app`. Запуск на Mac не проверен.
+- В предрелиз входят SHA-256 и [подписанные аттестации GitHub](docs/desktop-candidates.md). Стабильный пакет Windows x64 остался на выпуске 3.
+
 ## [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3)
 
 - Импорт SIP008 пропускает пустые записи и серверы без адреса. Если пригодных нод нет, клиент сохраняет прежнюю подписку и активный профиль, в том числе при заданном пользовательском ядре.
