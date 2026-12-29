@@ -4,6 +4,8 @@
 
 ## Кандидаты Desktop, 29 декабря
 
+В `main` перенесены пять коммитов до `def233cb` включительно. [Повторная проверка Apple Silicon из main](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/52566481962) завершилась через 15 минут 2 секунды: GitHub отменил задание до первого шага и сообщил о нехватке машин macOS ARM64. Нативная сборка не начиналась.
+
 Ветка `candidates/desktop-platforms`, [инструкция и проверка подписи](docs/desktop-candidates.md). [GitHub Actions](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/52565324954) на коммите `08f9075f` с параметрами `platforms=true`, `mac_runner=ubuntu-24.04` собрал десять пакетов. Все шесть заданий прошли. Для каждого пакета `gh attestation verify` проверил подпись `.sig.json` и соответствие коммиту. На Windows x64 прошли 298 тестов ServiceLib, пропусков нет.
 
 - Windows x64, ARM64 и x86: ZIP. Для ARM64 и x86 проверены заголовки PE клиента, AmazTool и двух ядер. Xray 26.10.10 и sing-box 1.14.3 вывели версии. x86 проверяли на Windows x64.
