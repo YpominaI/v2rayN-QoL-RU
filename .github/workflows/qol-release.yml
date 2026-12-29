@@ -2,6 +2,11 @@ name: QoL RU release candidate
 
 on:
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: Build experimental Desktop packages as well
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,15 +66,72 @@ jobs:
           @("ZIP SHA-256: ``$zipHash``", "v2rayN.exe SHA-256: ``$exeHash``") >> $env:GITHUB_STEP_SUMMARY
 
       - name: Attest the ZIP
+        id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ steps.package.outputs.zip }}
+      - run: Copy-Item -LiteralPath '${{ steps.attest.outputs.bundle-path }}' -Destination '${{ steps.package.outputs.zip }}.sig'
       - name: Store the candidate for VM verification
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qol-ru-windows-x64
           path: |
             ${{ steps.package.outputs.zip }}
+            ${{ steps.package.outputs.zip }}.sig
             ${{ steps.package.outputs.sums }}
+          if-no-files-found: error
+          compression-level: 0
+
+  desktop:
+    if: github.repository == 'YpominaI/v2rayN-QoL-RU' && inputs.platforms
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-arm64, os: windows-11-arm }
+          - { rid: win-x86, os: windows-2025 }
+          - { rid: linux-x64, os: ubuntu-24.04 }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm }
+          - { rid: osx-arm64, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y rpm cpio desktop-file-utils
+      - name: Build and verify Desktop
+        shell: pwsh
+        run: ./scripts/desktop-candidate.ps1 -Rid '${{ matrix.rid }}'
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        id: attest
+        with:
+          subject-path: ${{ runner.temp }}/dist/*
+      - name: Export signed provenance and hashes
+        shell: pwsh
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          $dist = Join-Path $env:RUNNER_TEMP dist
+          $packages = @(Get-ChildItem $dist -File)
+          foreach ($file in $packages) {
+            Copy-Item -LiteralPath $env:BUNDLE -Destination "$($file.FullName).sig"
+            "$((Get-FileHash $file.FullName).Hash.ToLowerInvariant())  $($file.Name)" >> "$dist/SHA256SUMS.txt"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qol-ru-${{ matrix.rid }}
+          path: ${{ runner.temp }}/dist/
           if-no-files-found: error
           compression-level: 0

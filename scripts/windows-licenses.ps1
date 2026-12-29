@@ -1,4 +1,4 @@
-function Write-WindowsPackageLicenses([string]$Stage, [string]$AssetsFile) {
+function Write-WindowsPackageLicenses([string]$Stage, [string]$AssetsFile, [string]$WintunArch = 'amd64') {
     $licenses = Join-Path $Stage 'licenses'
     $sources = [ordered]@{
         Avalonia = 'https://raw.githubusercontent.com/AvaloniaUI/Avalonia/d3c867a9e2de379249b03dbeb3495bd7f076a81a/licence.md'
@@ -35,11 +35,16 @@ function Write-WindowsPackageLicenses([string]$Stage, [string]$AssetsFile) {
         Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri $source.Value -OutFile (Join-Path $licenses "LICENSE-$($source.Key).txt")
     }
 
+    if ($WintunArch) { Write-WintunLicense $Stage $licenses $WintunArch }
+    Write-DependencyNotices $AssetsFile $licenses
+}
+
+function Write-WintunLicense($Stage, $licenses, $WintunArch) {
     $wintunPackage = Join-Path (Split-Path -Parent $Stage) 'wintun-0.14.1.zip'
     Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $wintunPackage
     $wintun = [IO.Compression.ZipFile]::OpenRead($wintunPackage)
     try {
-        $driver = $wintun.GetEntry('wintun/bin/amd64/wintun.dll').Open()
+        $driver = $wintun.GetEntry("wintun/bin/$WintunArch/wintun.dll").Open()
         try {
             if ((Get-FileHash -InputStream $driver).Hash -ne (Get-FileHash -LiteralPath "$Stage/bin/xray/wintun.dll").Hash) {
                 throw 'The packaged Wintun DLL does not match the licensed upstream binary.'
@@ -54,6 +59,9 @@ function Write-WindowsPackageLicenses([string]$Stage, [string]$AssetsFile) {
         $wintun.Dispose()
     }
 
+}
+
+function Write-DependencyNotices($AssetsFile, $licenses) {
     $assets = Get-Content -LiteralPath $AssetsFile -Raw | ConvertFrom-Json
     $packages = @($assets.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' } | ForEach-Object Name)
     $packages += @($assets.project.frameworks.PSObject.Properties | ForEach-Object {
