@@ -136,6 +136,7 @@ jobs:
           cd "$RUNNER_TEMP/dist"
           sudo apt-get install -y ./*.deb
           dpkg -V v2rayn-qol-ru
+          sudo unshare --net python3 "$GITHUB_WORKSPACE/scripts/test-linux-tun.py"
           rpmroot="$RUNNER_TEMP/rpm-test"
           mkdir "$rpmroot"
           sudo rpm --root "$rpmroot" --dbpath /var/lib/rpm --nodeps -i ./*.rpm
