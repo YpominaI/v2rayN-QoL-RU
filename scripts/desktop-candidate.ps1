@@ -26,6 +26,7 @@ $stage = "$work/app"
 dotnet publish "$project/v2rayN.Desktop.csproj" -c Release -r $Rid --self-contained true -o $stage `
     "-p:PathMap=$PWD=/_/v2rayN-qol" "-p:SourceRevisionId=$revision" -p:ContinuousIntegrationBuild=true `
     -p:DebugType=none -p:DebugSymbols=false -p:EnableSourceLink=false
+Get-ChildItem $stage -File -Filter '*.pdb' -Recurse | Remove-Item
 
 $url = "https://github.com/2dust/v2rayN/releases/download/$version/v2rayN-$asset.zip"
 Invoke-WebRequest -Uri $url -OutFile "$work/base.zip" -TimeoutSec 300

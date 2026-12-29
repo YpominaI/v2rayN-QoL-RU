@@ -26,6 +26,7 @@ build=${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}
 mkdir -p "$work/rpm"
 cat > "$work/package.spec" <<EOF
 %global __os_install_post %{nil}
+%global _build_id_links none
 Name: v2rayn-qol-ru
 Version: $version
 Release: 0.qol.$build

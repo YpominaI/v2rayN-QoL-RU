@@ -70,7 +70,14 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ steps.package.outputs.zip }}
-      - run: Copy-Item -LiteralPath '${{ steps.attest.outputs.bundle-path }}' -Destination '${{ steps.package.outputs.zip }}.sig'
+      - name: Verify the signed ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.package.outputs.zip }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          Copy-Item -LiteralPath $env:BUNDLE -Destination "$env:ZIP.sig"
+          gh attestation verify $env:ZIP -R $env:GITHUB_REPOSITORY --bundle "$env:ZIP.sig" --source-digest $env:GITHUB_SHA
       - name: Store the candidate for VM verification
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -92,7 +99,7 @@ jobs:
           - { rid: win-x86, os: windows-2025 }
           - { rid: linux-x64, os: ubuntu-24.04 }
           - { rid: linux-arm64, os: ubuntu-24.04-arm }
-          - { rid: osx-arm64, os: macos-15 }
+          - { rid: osx-arm64, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -122,11 +129,14 @@ jobs:
         shell: pwsh
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $dist = Join-Path $env:RUNNER_TEMP dist
           $packages = @(Get-ChildItem $dist -File)
           foreach ($file in $packages) {
             Copy-Item -LiteralPath $env:BUNDLE -Destination "$($file.FullName).sig"
+            gh attestation verify $file.FullName -R $env:GITHUB_REPOSITORY --bundle "$($file.FullName).sig" --source-digest $env:GITHUB_SHA
+            if ($LASTEXITCODE) { throw "Signature verification failed: $file" }
             "$((Get-FileHash $file.FullName).Hash.ToLowerInvariant())  $($file.Name)" >> "$dist/SHA256SUMS.txt"
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
