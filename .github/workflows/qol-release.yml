@@ -10,14 +10,18 @@ on:
       mac_runner:
         description: macOS host for the Apple Silicon package
         type: choice
-        options: [macos-latest, macos-15-intel]
+        options: [macos-latest, macos-15-intel, macos-26-intel, ubuntu-24.04]
+      mac_only:
+        description: Build only the Apple Silicon candidate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   windows-x64:
-    if: github.repository == 'YpominaI/v2rayN-QoL-RU'
+    if: github.repository == 'YpominaI/v2rayN-QoL-RU' && !inputs.mac_only
     runs-on: windows-2025
     timeout-minutes: 30
     permissions:
@@ -94,18 +98,16 @@ jobs:
           compression-level: 0
 
   desktop:
-    if: github.repository == 'YpominaI/v2rayN-QoL-RU' && inputs.platforms
+    if: github.repository == 'YpominaI/v2rayN-QoL-RU' && (inputs.platforms || inputs.mac_only)
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { rid: win-arm64, os: windows-11-arm }
-          - { rid: win-x86, os: windows-2025 }
-          - { rid: linux-x64, os: ubuntu-24.04 }
-          - { rid: linux-arm64, os: ubuntu-24.04-arm }
-          - rid: osx-arm64
-            os: ${{ inputs.mac_runner || 'macos-latest' }}
-    runs-on: ${{ matrix.os }}
+        rid: ${{ fromJSON(inputs.mac_only && '["osx-arm64"]' || '["win-arm64","win-x86","linux-x64","linux-arm64","osx-arm64"]') }}
+    runs-on: >-
+      ${{ matrix.rid == 'osx-arm64' && (inputs.mac_runner || 'macos-latest') ||
+          matrix.rid == 'win-arm64' && 'windows-11-arm' ||
+          matrix.rid == 'win-x86' && 'windows-2025' ||
+          matrix.rid == 'linux-arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -119,7 +121,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           global-json-file: global.json
-      - if: runner.os == 'Linux'
+      - if: startsWith(matrix.rid, 'linux-')
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y rpm cpio desktop-file-utils

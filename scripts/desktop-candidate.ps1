@@ -74,7 +74,13 @@ foreach ($program in $programs) {
 if (!$IsWindows) {
     Get-ChildItem "$stage/bin" -File -Recurse | Where-Object Extension -eq '' | ForEach-Object { chmod 755 $_.FullName }
 }
-if ($IsMacOS -and (uname -m) -ne 'arm64') {
+if ($IsLinux -and $Rid -eq 'osx-arm64') {
+    foreach ($program in $programs) {
+        $info = file -b "$stage/$program"
+        if ($info -notmatch 'Mach-O.*arm64') { throw "Expected Mach-O ARM64: $program ($info)" }
+    }
+    Write-Warning 'Cross-build: portable macOS ZIP only. No codesign, DMG or execution.'
+} elseif ($IsMacOS -and (uname -m) -ne 'arm64') {
     foreach ($program in $programs) { lipo -verify_arch arm64 "$stage/$program" }
     Write-Warning 'Intel host: ARM64 executables inspected only.'
 } else {
@@ -86,5 +92,10 @@ if ($IsMacOS) {
 } else {
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$dist/$name.zip")
     Assert-CleanZip "$dist/$name.zip" -RequireApp:$IsWindows
-    if ($IsLinux) { bash scripts/package-linux.sh $stage $dist $name $version $Rid }
+    if ($Rid -like 'linux-*') { bash scripts/package-linux.sh $stage $dist $name $version $Rid }
+    if ($Rid -eq 'osx-arm64') {
+        unzip -q "$dist/$name.zip" -d "$work/check"
+        /usr/bin/diff -qr $stage "$work/check"
+        foreach ($program in $programs) { /usr/bin/test -x "$work/check/$program" }
+    }
 }
