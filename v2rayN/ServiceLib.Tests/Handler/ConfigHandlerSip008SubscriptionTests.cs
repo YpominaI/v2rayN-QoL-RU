@@ -114,6 +114,10 @@ public class ConfigHandlerSip008SubscriptionTests
             await profile.ConfigType.Should().BeEqualTo(EConfigType.Custom);
             var saved = await File.ReadAllTextAsync(Utils.GetConfigPath(profile.Address));
             await saved.Should().BeEqualTo(custom);
+            var rejected = await ConfigHandler.AddBatchServers(config, "\uFEFF <!DOCTYPE html><html>503</html>", sub.Id, true);
+            await (rejected <= 0).Should().BeTrue();
+            await (await AppManager.Instance.ProfileItems(sub.Id))!.Single().IndexId.Should().BeEqualTo(profile.IndexId);
+            await File.ReadAllText(Utils.GetConfigPath(profile.Address)).Should().BeEqualTo(custom);
         }
         finally
         {
@@ -214,7 +218,7 @@ public class ConfigHandlerSip008SubscriptionTests
             await Traffic("same", "three").Should().BeNull();
             await Traffic("same", "two").Should().BeEqualTo(22L);
             await Traffic("same", "TWO").Should().BeEqualTo(11L);
-            await Traffic("new", "TWO").Should().BeEqualTo(22L);
+            await Traffic("new", "TWO").Should().BeNull();
             await Traffic("new", "ſ").Should().BeEqualTo(33L);
             await Traffic("new", "S").Should().BeEqualTo(44L);
 
@@ -427,6 +431,9 @@ public class ConfigHandlerSip008SubscriptionTests
             await rows.Count.Should().BeEqualTo(2);
             await rows.Single(p => !p.IsSub).IndexId.Should().BeEqualTo(manual.IndexId);
             var active = rows.Single(p => p.IsSub);
+            await active.IndexId.Should().BeEqualTo(original.IndexId);
+            var refreshed = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(stored!.GetProtocolExtra());
+            await refreshed.Select(p => p.IndexId).SequenceEqual([manual.IndexId, active.IndexId]).Should().BeTrue();
             await config.IndexId.Should().BeEqualTo(active.IndexId);
             var dynamicGroup = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(
                 new ProtocolExtraItem { SubChildItems = id });
@@ -456,6 +463,48 @@ public class ConfigHandlerSip008SubscriptionTests
                 await db.ExecuteAsync("DELETE FROM ServerStatItem WHERE IndexId = ?", key);
             }
             await db.ExecuteAsync("DELETE FROM ProfileItem WHERE Subid = ?", id);
+        }
+    }
+
+    [Test]
+    public async Task MultipleSources_FilterAndRollbackPreserveOfflineStatistics()
+    {
+        var config = Setup();
+        config.GuiItem.EnableStatistics = false;
+        config.GuiItem.DisplayRealTimeSpeed = false;
+        var db = SQLiteHelper.Instance;
+        db.CreateTable<ServerStatItem>();
+        var sub = new SubItem { Id = Guid.NewGuid().ToString(), Filter = "^KEEP$" };
+        await db.InsertAsync(sub);
+        var key = "";
+        string Source(string name, string port) => CreateDocument(port, true)
+            .Replace("\"server\":", $"\"remarks\":\"{name}\",\"server\":");
+        Task<bool> Refresh(params string[] data) =>
+            SubscriptionHandler.ProcessSources(config, sub.Id, [.. data], "test", (_, _) => Task.CompletedTask);
+        try
+        {
+            var first = Source("KEEP", "8388");
+            var second = Source("KEEP", "8389");
+            await (await Refresh(first, Source("DROP", "8390"))).Should().BeTrue();
+            key = (await AppManager.Instance.ProfileItems(sub.Id))!.Single().IndexId;
+            await db.InsertAsync(new ServerStatItem { IndexId = key, TotalUp = 123 });
+            await (await Refresh(second, "")).Should().BeFalse();
+            await (await Refresh(second, "{\"servers\":[]}")).Should().BeFalse();
+            await (await Refresh(Source("DROP", "8388"))).Should().BeFalse();
+            await (await AppManager.Instance.ProfileItems(sub.Id))!.Single().IndexId.Should().BeEqualTo(key);
+            await (await Refresh(second, first)).Should().BeTrue();
+            var rows = (await AppManager.Instance.ProfileItems(sub.Id))!;
+            await rows.Count.Should().BeEqualTo(2);
+            await rows.Single(p => p.Port == 8388).IndexId.Should().BeEqualTo(key);
+            var other = rows.Single(p => p.Port == 8389).IndexId;
+            var stats = await db.TableAsync<ServerStatItem>().Where(s => s.IndexId == key || s.IndexId == other).ToListAsync();
+            await stats.Single().TotalUp.Should().BeEqualTo(123L);
+        }
+        finally
+        {
+            await db.ExecuteAsync("DELETE FROM ServerStatItem WHERE IndexId = ?", key);
+            await db.ExecuteAsync("DELETE FROM ProfileItem WHERE Subid = ?", sub.Id);
+            await db.DeleteAsync(sub);
         }
     }
 

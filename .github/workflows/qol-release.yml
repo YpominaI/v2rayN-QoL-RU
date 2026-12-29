@@ -124,10 +124,58 @@ jobs:
       - if: startsWith(matrix.rid, 'linux-')
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y rpm cpio desktop-file-utils
+          sudo apt-get install -y rpm cpio desktop-file-utils xvfb xauth xdotool
       - name: Build and verify Desktop
         shell: pwsh
         run: ./scripts/desktop-candidate.ps1 -Rid '${{ matrix.rid }}'
+      - name: Install Linux candidates and check the desktop window
+        if: startsWith(matrix.rid, 'linux-')
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dist"
+          sudo apt-get install -y ./*.deb
+          dpkg -V v2rayn-qol-ru
+          rpmroot="$RUNNER_TEMP/rpm-test"
+          mkdir "$rpmroot"
+          sudo rpm --root "$rpmroot" --dbpath /var/lib/rpm --nodeps -i ./*.rpm
+          sudo rpm --root "$rpmroot" --dbpath /var/lib/rpm --nodeps -V v2rayn-qol-ru
+          for root in '' "$rpmroot"; do
+            export HOME="$(mktemp -d)"
+            xvfb-run -a bash -ec '
+              "$1/opt/v2rayn-qol-ru/v2rayN" &
+              pid=$!
+              trap "kill $pid 2>/dev/null || true" EXIT
+              timeout 60 xdotool search --sync --onlyvisible --name "v2rayN"
+              kill -0 "$pid"
+              find "$HOME" -name guiNDB.db -size +0c | grep .
+            ' smoke "$root"
+          done
+          sudo dpkg -r v2rayn-qol-ru
+          sudo rpm --root "$rpmroot" --dbpath /var/lib/rpm -e v2rayn-qol-ru
+      - name: Check Windows startup and database
+        if: startsWith(matrix.rid, 'win-')
+        shell: pwsh
+        run: |
+          $app = "$env:RUNNER_TEMP/work-${{ matrix.rid }}/app"
+          $p = Start-Process "$app/v2rayN.exe" -WorkingDirectory $app -PassThru
+          try {
+            foreach ($i in 1..60) {
+              $p.Refresh()
+              if ($p.HasExited) { throw "Early exit: $($p.ExitCode)" }
+              if ($p.MainWindowHandle -and (Test-Path "$app/guiConfigs/guiNDB.db")) {
+                Write-Host "Window: $($p.MainWindowTitle)"
+                return
+              }
+              Start-Sleep 1
+            }
+            throw 'No application window or database'
+          } finally {
+            if (!$p.HasExited) { $p.Kill() }
+          }
+      - name: Run ServiceLib tests on the runner
+        if: matrix.rid != 'osx-arm64' || runner.os == 'macOS'
+        run: dotnet test --project ./v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj -c Release
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         id: attest
         with:

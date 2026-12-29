@@ -84,7 +84,9 @@ public class ConfigHandlerCustomSubscriptionTests
             await File.Exists(Utils.GetConfigPath(manual.Address)).Should().BeTrue();
             foreach (var old in oldProfiles)
             {
-                await afterSuccess.Any(profile => profile.IndexId == old.IndexId).Should().BeFalse();
+                var replacement = afterSuccess.Single(profile => profile.IndexId == old.IndexId);
+                await replacement.Remarks.Should().BeEqualTo(old.Remarks);
+                await File.Exists(Utils.GetConfigPath(replacement.Address)).Should().BeTrue();
                 await File.Exists(Utils.GetConfigPath(old.Address)).Should().BeFalse();
             }
         }

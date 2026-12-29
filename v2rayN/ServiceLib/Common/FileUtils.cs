@@ -87,35 +87,94 @@ public static class FileUtils
 
     public static bool ZipExtractToFile(string fileName, string toPath, string ignoredName)
     {
+        return ExtractAsync(fileName, toPath, ignoredName, null).GetAwaiter().GetResult();
+    }
+
+    internal static async Task<bool> ExtractAsync(string fileName, string toPath, string ignoredName,
+        Func<Task<bool>>? beforeRestore)
+    {
+        var stage = Path.Combine(toPath, $".restore-{Guid.NewGuid():N}");
+        var applied = new Stack<(string Target, string? Original)>();
+        var keepOriginals = false;
         try
         {
-            using var archive = ZipFile.OpenRead(fileName);
-            foreach (var entry in archive.Entries)
+            Directory.CreateDirectory(stage);
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var archive = ZipFile.OpenRead(fileName))
             {
-                if (entry.Length == 0)
+                foreach (var entry in archive.Entries)
                 {
-                    continue;
-                }
-                try
-                {
-                    if (ignoredName.IsNotEmpty() && entry.Name.Contains(ignoredName))
-                    {
+                    if (entry.Name.Length == 0 || (ignoredName.IsNotEmpty() && entry.Name.Contains(ignoredName)))
                         continue;
+                    var name = entry.Name;
+                    if (name is "." or ".." || name.IndexOfAny(['/', '\\', ':']) >= 0)
+                        return false;
+                    if (beforeRestore != null)
+                    {
+                        var parts = entry.FullName.Replace('\\', '/').Split('/');
+                        if (parts.Length < 2 || parts[^2] != "guiConfigs")
+                            return false;
                     }
-                    entry.ExtractToFile(Path.Combine(toPath, entry.Name), true);
-                }
-                catch (IOException ex)
-                {
-                    Logging.SaveLog(_tag, ex);
+                    var pending = Path.Combine(stage, $"new-{files.Count}");
+                    if (!files.TryAdd(name, pending))
+                        return false;
+                    entry.ExtractToFile(pending);
+                    if (new FileInfo(pending).Length != entry.Length)
+                        return false;
                 }
             }
+            if (files.Count == 0)
+                return false;
+            if (beforeRestore != null)
+            {
+                if (!files.TryGetValue(Global.ConfigFileName, out var config)
+                    || JsonUtils.Deserialize<Config>(File.ReadAllText(config)) == null
+                    || !await beforeRestore())
+                    return false;
+            }
+
+            foreach (var (name, pending) in files)
+            {
+                var target = Path.Combine(toPath, name);
+                var original = File.Exists(target) ? Path.Combine(stage, $"old-{applied.Count}") : null;
+                if (original != null)
+                    File.Move(target, original);
+                applied.Push((target, original));
+                File.Move(pending, target);
+            }
+            return true;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            while (applied.TryPop(out var file))
+            {
+                try
+                {
+                    if (file.Original == null)
+                        File.Delete(file.Target);
+                    else
+                        File.Move(file.Original, file.Target, true);
+                }
+                catch (Exception rollbackError)
+                {
+                    keepOriginals = true;
+                    Logging.SaveLog(_tag, rollbackError);
+                }
+            }
             return false;
         }
-        return true;
+        finally
+        {
+            if (!keepOriginals)
+                DeleteTemporaryDirectory(stage);
+        }
+    }
+
+    internal static void DeleteTemporaryDirectory(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, true); }
+        catch (Exception ex) { Logging.SaveLog(_tag, ex); }
     }
 
     public static List<string>? GetFilesFromZip(string fileName)
@@ -138,19 +197,21 @@ public static class FileUtils
 
     public static bool CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName)
     {
+        var pending = $"{destinationArchiveFileName}.{Guid.NewGuid():N}.tmp";
         try
         {
-            if (File.Exists(destinationArchiveFileName))
-            {
-                File.Delete(destinationArchiveFileName);
-            }
-
-            ZipFile.CreateFromDirectory(sourceDirectoryName, destinationArchiveFileName, CompressionLevel.SmallestSize, true);
+            ZipFile.CreateFromDirectory(sourceDirectoryName, pending, CompressionLevel.SmallestSize, true);
+            File.Move(pending, destinationArchiveFileName, true);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             return false;
+        }
+        finally
+        {
+            try { File.Delete(pending); }
+            catch (Exception ex) { Logging.SaveLog(_tag, ex); }
         }
         return true;
     }

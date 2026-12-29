@@ -1399,7 +1399,7 @@ public static class ConfigHandler
         {
             maxSort = ProfileExManager.Instance.GetMaxSort();
         }
-        if (maxSort > 0)
+        if (maxSort > 0 && (toFile || !profileItem.IsSub))
         {
             ProfileExManager.Instance.SetSort(profileItem.IndexId, maxSort + 1);
         }
@@ -1413,46 +1413,78 @@ public static class ConfigHandler
         return 0;
     }
 
-    private sealed class ProfileMatchIndex
+    private static class SubscriptionIdentity
     {
-        private readonly Dictionary<object, ProfileItem> _first = [];
-
         private readonly record struct FallbackText(string Value)
         {
             public bool Equals(FallbackText other) => StringComparer.OrdinalIgnoreCase.Equals(Value, other.Value);
             public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
         }
 
-        public ProfileMatchIndex(IEnumerable<ProfileItem> profiles)
+        public static void Preserve(List<ProfileItem> previous, List<ProfileItem> incoming)
         {
-            foreach (var profile in profiles)
+            if (previous.Count == 0)
             {
-                foreach (var key in MatchKeys(profile))
+                return;
+            }
+
+            // Reserve exact pairs before considering weaker matches. Each ID can be used only once.
+            var old = previous.ToDictionary(p => p.IndexId);
+            var fresh = incoming.ToDictionary(p => p.IndexId);
+            var ids = new Dictionary<string, string>();
+            Match(ExactKey, exact: true);
+            Match(p => p.Address.IsNotEmpty() && p.Port > 0 && p.Password.IsNotEmpty()
+                ? (p.ConfigType, new FallbackText(p.Address.TrimEx()), p.Port, new FallbackText(p.Password.TrimEx())) : null);
+            Match(p => p.Address.IsNotEmpty() && p.Port > 0
+                ? (p.ConfigType, new FallbackText(p.Address.TrimEx()), p.Port) : null);
+            Match(p => p.Remarks.IsNotEmpty() ? (p.ConfigType, p.Remarks) : null);
+
+            foreach (var group in incoming.Where(p => p.ConfigType.IsGroupType()))
+            {
+                var extra = group.GetProtocolExtra();
+                if (Utils.String2List(extra.ChildItems) is { Count: > 0 } children)
                 {
-                    // Preserve FirstOrDefault within each matching tier, including profiles without statistics.
-                    _first.TryAdd(key, profile);
+                    group.SetProtocolExtra(extra with
+                    {
+                        ChildItems = Utils.List2String(children.Select(id => ids.GetValueOrDefault(id, id)).ToList()),
+                    });
+                }
+            }
+
+            void Match(Func<ProfileItem, object?> key, bool exact = false)
+            {
+                if (old.Count == 0 || fresh.Count == 0)
+                {
+                    return;
+                }
+                var sources = old.Values.ToLookup(key);
+                foreach (var targets in fresh.Values.ToLookup(key))
+                {
+                    if (targets.Key == null)
+                    {
+                        continue;
+                    }
+                    var candidates = sources[targets.Key];
+                    if (!exact && (targets.Count() != 1 || candidates.Count() != 1))
+                    {
+                        continue;
+                    }
+                    foreach (var (source, target) in candidates.Zip(targets))
+                    {
+                        old.Remove(source.IndexId);
+                        fresh.Remove(target.IndexId);
+                        ids.Add(target.IndexId, source.IndexId);
+                        target.IndexId = source.IndexId;
+                    }
                 }
             }
         }
 
-        public ProfileItem? Find(ProfileItem target)
-        {
-            foreach (var key in MatchKeys(target))
-            {
-                if (_first.TryGetValue(key, out var match))
-                {
-                    return match;
-                }
-            }
-            return null;
-        }
-
-        // Distinct key shapes in descending priority. Only the fallback endpoints ignore case.
-        private static IEnumerable<object> MatchKeys(ProfileItem profile)
+        private static object ExactKey(ProfileItem profile)
         {
             var protocol = profile.GetProtocolExtra();
             var transport = profile.GetTransportExtra();
-            yield return new
+            return new
             {
                 profile.ConfigType,
                 Address = profile.Address ?? "",
@@ -1482,27 +1514,8 @@ public static class ConfigHandler
                 PublicKey = profile.PublicKey ?? "",
                 ShortId = profile.ShortId ?? "",
                 Finalmask = profile.Finalmask ?? "",
-                profile.Remarks,
+                Remarks = profile.Remarks ?? "",
             };
-            if (profile.Remarks.IsNotEmpty())
-            {
-                yield return new { profile.Remarks };
-            }
-            if (profile.Address.IsNullOrEmpty())
-            {
-                yield break;
-            }
-
-            var address = new FallbackText(profile.Address.TrimEx());
-            if (profile.Port > 0)
-            {
-                if (profile.Password.IsNotEmpty())
-                {
-                    yield return new { address, profile.Port, Password = new FallbackText(profile.Password.TrimEx()) };
-                }
-                yield return new { address, profile.Port };
-            }
-            yield return new { address };
         }
     }
 
@@ -1757,12 +1770,6 @@ public static class ConfigHandler
             return -1;
         }
 
-        var subFilter = string.Empty;
-        if (isSub && subid.IsNotEmpty())
-        {
-            subFilter = (await AppManager.Instance.GetSubItem(subid))?.Filter ?? "";
-        }
-
         var countServers = 0;
         var arrData = strData.Split(Environment.NewLine.ToCharArray()).Where(t => !t.IsNullOrEmpty());
         if (isSub)
@@ -1787,14 +1794,6 @@ public static class ConfigHandler
                 continue;
             }
 
-            //exist sub items //filter
-            if (isSub && subid.IsNotEmpty() && subFilter.IsNotEmpty())
-            {
-                if (!Utils.IsRegexMatch(profileItem.Remarks, subFilter))
-                {
-                    continue;
-                }
-            }
             profileItem.Subid = subid;
             profileItem.IsSub = isSub;
 
@@ -2175,13 +2174,22 @@ public static class ConfigHandler
     {
         if (!isSub || subid.IsNullOrEmpty())
         {
-            return await AddBatchServersCore(config, strData, subid, isSub);
+            return await AddBatchServersCore(config, [strData], subid, isSub);
         }
 
+        return await RefreshSources(config, [strData], subid);
+    }
+
+    internal static async Task<int> RefreshSources(Config config, IReadOnlyList<string> sources, string subid)
+    {
+        if (sources.Count == 0 || subid.IsNullOrEmpty())
+        {
+            return -1;
+        }
         await SubscriptionProfilesGate.WaitAsync();
         try
         {
-            return await AddBatchServersCore(config, strData, subid, isSub);
+            return await AddBatchServersCore(config, sources, subid, true);
         }
         finally
         {
@@ -2189,30 +2197,51 @@ public static class ConfigHandler
         }
     }
 
-    private static async Task<int> AddBatchServersCore(Config config, string strData, string subid, bool isSub)
+    private static async Task<int> AddBatchServersCore(Config config, IReadOnlyList<string> sources, string subid, bool isSub)
     {
-        if (strData.IsNullOrEmpty())
+        if (sources.Any(data => string.IsNullOrWhiteSpace(data) || (isSub && HtmlPageFmt.IsHtmlPage(data))))
         {
             return -1;
         }
         var oldProfiles = isSub && subid.IsNotEmpty() ? await AppManager.Instance.ProfileItems(subid) : null;
         var oldSubscriptionProfiles = oldProfiles?.Where(profile => profile.IsSub).ToList() ?? [];
         List<ProfileItem> profiles = [];
-        int count;
+        var count = 0;
         try
         {
-            count = await PrepareBatchServers(config, strData, subid, isSub, profiles);
+            foreach (var data in sources)
+            {
+                var added = await PrepareBatchServers(config, data, subid, isSub, profiles);
+                if (added <= 0)
+                {
+                    DeleteBatchProfileFiles(profiles);
+                    return -1;
+                }
+                count += added;
+            }
+            if (isSub && subid.IsNotEmpty() && (await AppManager.Instance.GetSubItem(subid))?.Filter is { Length: > 0 } filter)
+            {
+                var excluded = profiles.Where(p => !Utils.IsRegexMatch(p.Remarks, filter)).ToHashSet();
+                DeleteBatchProfileFiles(excluded);
+                profiles.RemoveAll(excluded.Contains);
+                count = profiles.Count;
+            }
             if (profiles.Count > 0)
             {
+                SubscriptionIdentity.Preserve(oldSubscriptionProfiles, profiles);
                 await SQLiteHelper.Instance.RunInTransactionAsync(db =>
                 {
+                    foreach (var profile in oldSubscriptionProfiles)
+                    {
+                        db.Execute("delete from ProfileItem where IndexId = ? and Subid = ? and IsSub = 1", profile.IndexId, subid);
+                    }
                     foreach (var profile in profiles)
                     {
                         db.Insert(profile);
                     }
-                    foreach (var profile in oldSubscriptionProfiles)
+                    if (isSub && subid.IsNotEmpty() && config.GuiItem.DeduplicateAfterSubscriptionUpdate)
                     {
-                        db.Execute("delete from ProfileItem where IndexId = ? and Subid = ? and IsSub = 1", profile.IndexId, subid);
+                        DedupServerList(db, subid, config.IndexId, config.GuiItem.KeepOlderDedupl, subscriptionOnly: true);
                     }
                 });
             }
@@ -2229,43 +2258,16 @@ public static class ConfigHandler
         }
 
         DeleteBatchProfileFiles(oldSubscriptionProfiles);
-        if (oldProfiles is { Count: > 0 })
+        if (isSub && ProfileExManager.Instance.GetMaxSort() is > 0 and var sort)
         {
-            var activeProfile = oldSubscriptionProfiles.FirstOrDefault(profile => profile.IndexId == config.IndexId);
-            if (activeProfile != null)
+            foreach (var profile in profiles.Where(p => ProfileExManager.Instance.GetSort(p.IndexId) == 0))
             {
-                var currentProfiles = await AppManager.Instance.ProfileItems(subid) ?? [];
-                var replacement = new ProfileMatchIndex(currentProfiles).Find(activeProfile);
-                if (replacement != null)
-                {
-                    await SetDefaultServerIndexCore(config, replacement.IndexId);
-                }
-            }
-
-            var stats = StatisticsManager.Instance;
-            await stats.CloneServerStatItems(StatMatches());
-
-            // Defer the existence check until in-flight traffic updates have finished.
-            IEnumerable<(string? Source, string Target)> StatMatches()
-            {
-                if (!oldProfiles.Any(profile => stats.HasServerStat(profile.IndexId)))
-                {
-                    yield break;
-                }
-                var previousProfiles = new ProfileMatchIndex(oldProfiles);
-                foreach (var profile in profiles)
-                {
-                    yield return (previousProfiles.Find(profile)?.IndexId, profile.IndexId);
-                }
+                if (sort == int.MaxValue) break;
+                ProfileExManager.Instance.SetSort(profile.IndexId, ++sort);
             }
         }
 
         await SaveConfig(config);
-        if (isSub && subid.IsNotEmpty() && config.GuiItem.DeduplicateAfterSubscriptionUpdate)
-        {
-            await DedupServerListCore(config, subid, subscriptionOnly: true);
-        }
-
         return count;
     }
 

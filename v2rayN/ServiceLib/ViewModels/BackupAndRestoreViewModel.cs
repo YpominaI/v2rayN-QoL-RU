@@ -72,7 +72,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
             }
         }
 
-        DisplayOperationMsg(WebDavManager.Instance.GetLastError());
+        DisplayOperationMsg(result ? WebDavManager.Instance.GetLastError() : ResUI.OperationFailed);
     }
 
     private async Task RemoteRestore()
@@ -99,7 +99,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
         }
         else
         {
-            DisplayOperationMsg(WebDavManager.Instance.GetLastError());
+            DisplayOperationMsg(ResUI.OperationFailed);
         }
 
         return result;
@@ -125,17 +125,16 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
             return;
         }
 
-        //backup first
-        var fileBackup = Utils.GetBackupPath(BackupFileName);
-        var result = await CreateZipFileFromDirectory(fileBackup);
-        if (result)
+        var result = await FileUtils.ExtractAsync(fileName, Utils.GetConfigPath(), "", async () =>
         {
+            if (!await CreateZipFileFromDirectory(Utils.GetBackupPath($"before_restore_{BackupFileName}")))
+                return false;
             await AppManager.Instance.AppExitAsync(false);
             await SQLiteHelper.Instance.DisposeDbConnectionAsync();
-
-            var toPath = Utils.GetConfigPath();
-            FileUtils.ZipExtractToFile(fileName, toPath, "");
-
+            return true;
+        });
+        if (result)
+        {
             if (Utils.IsWindows())
             {
                 ProcUtils.RebootAsAdmin(false);
@@ -151,7 +150,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
         }
         else
         {
-            DisplayOperationMsg(WebDavManager.Instance.GetLastError());
+            DisplayOperationMsg(ResUI.OperationFailed);
         }
     }
 
@@ -163,12 +162,22 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
         }
 
         var configDir = Utils.GetConfigPath();
-        var configDirZipTemp = Utils.GetTempPath($"v2rayN_{DateTime.Now:yyyyMMddHHmmss}");
+        var configDirZipTemp = Utils.GetTempPath($"v2rayN_{Guid.NewGuid():N}");
         var configDirTemp = Path.Combine(configDirZipTemp, _guiConfigs);
 
-        FileUtils.CopyDirectory(configDir, configDirTemp, false, true, "");
-        var ret = FileUtils.CreateFromDirectory(configDirZipTemp, fileName);
-        Directory.Delete(configDirZipTemp, true);
-        return await Task.FromResult(ret);
+        try
+        {
+            FileUtils.CopyDirectory(configDir, configDirTemp, false, true, "");
+            return await Task.FromResult(FileUtils.CreateFromDirectory(configDirZipTemp, fileName));
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(CreateZipFileFromDirectory), ex);
+            return false;
+        }
+        finally
+        {
+            FileUtils.DeleteTemporaryDirectory(configDirZipTemp);
+        }
     }
 }

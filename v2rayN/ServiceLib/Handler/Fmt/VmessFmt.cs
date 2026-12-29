@@ -167,12 +167,11 @@ public class VmessFmt : BaseFmt
         item.Remarks = url.GetComponents(UriComponents.Fragment, UriFormat.Unescaped);
         item.Password = Utils.UrlDecode(url.UserInfo);
 
+        var query = Utils.ParseQueryString(url.Query);
         item.SetProtocolExtra(new ProtocolExtraItem
         {
-            VmessSecurity = Global.DefaultSecurity,
+            VmessSecurity = query["encryption"]?.Trim().NullIfEmpty() ?? Global.DefaultSecurity,
         });
-
-        var query = Utils.ParseQueryString(url.Query);
         ResolveUriQuery(query, ref item);
 
         return item;

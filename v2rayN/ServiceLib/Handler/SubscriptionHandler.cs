@@ -36,7 +36,7 @@ public static class SubscriptionHandler
                 var result = await DownloadAllSubscriptions(config, item, blProxy, hashCode, updateFunc);
 
                 // Process download result
-                if (await ProcessDownloadResult(config, item.Id, result, hashCode, updateFunc))
+                if (await ProcessSources(config, item.Id, result, hashCode, updateFunc))
                 {
                     successCount++;
                 }
@@ -128,17 +128,20 @@ public static class SubscriptionHandler
         return result ?? string.Empty;
     }
 
-    private static async Task<string> DownloadAllSubscriptions(Config config, SubItem item, bool blProxy, string hashCode, Func<bool, string, Task> updateFunc)
+    private static async Task<List<string>> DownloadAllSubscriptions(Config config, SubItem item, bool blProxy, string hashCode, Func<bool, string, Task> updateFunc)
     {
         // Download main subscription content
         var primary = CreateDownloadHandler(item, hashCode, updateFunc, primary: true);
-        var result = await DownloadMainSubscription(config, item, blProxy, primary);
+        List<string> result = [await DownloadMainSubscription(config, item, blProxy, primary)];
 
         // Process additional subscription links (if any)
         if (item.ConvertTarget.IsNullOrEmpty() && item.MoreUrl.TrimEx().IsNotEmpty())
         {
             var additional = CreateDownloadHandler(item, hashCode, updateFunc, primary: false);
-            result = await DownloadAdditionalSubscriptions(item, result, blProxy, additional);
+            foreach (var url in item.MoreUrl.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                result.Add(await DownloadSubscriptionContent(additional, Utils.GetPunycode(url), blProxy, item.UserAgent));
+            }
         }
 
         return result;
@@ -173,50 +176,15 @@ public static class SubscriptionHandler
         return await DownloadSubscriptionContent(downloadHandle, url, blProxy, item.UserAgent);
     }
 
-    private static async Task<string> DownloadAdditionalSubscriptions(SubItem item, string mainResult, bool blProxy, DownloadService downloadHandle)
+    internal static Task<bool> ProcessDownloadResult(Config config, string id, string result, string hashCode, Func<bool, string, Task> updateFunc)
+        => ProcessSources(config, id, [result], hashCode, updateFunc);
+
+    internal static async Task<bool> ProcessSources(Config config, string id, List<string> sources, string hashCode, Func<bool, string, Task> updateFunc)
     {
-        var result = mainResult;
-
-        // If main subscription result is Base64 encoded, decode it first
-        if (result.IsNotEmpty() && Utils.IsBase64String(result))
+        var empty = sources.FindIndex(string.IsNullOrWhiteSpace);
+        if (empty >= 0)
         {
-            result = Utils.Base64Decode(result);
-        }
-
-        // Process additional URL list
-        var lstUrl = item.MoreUrl.TrimEx().Split(",") ?? [];
-        foreach (var it in lstUrl)
-        {
-            var url2 = Utils.GetPunycode(it);
-            if (url2.IsNullOrEmpty())
-            {
-                continue;
-            }
-
-            var additionalResult = await DownloadSubscriptionContent(downloadHandle, url2, blProxy, item.UserAgent);
-
-            if (additionalResult.IsNotEmpty())
-            {
-                // Process additional subscription results, add to main result
-                if (Utils.IsBase64String(additionalResult))
-                {
-                    result += Environment.NewLine + Utils.Base64Decode(additionalResult);
-                }
-                else
-                {
-                    result += Environment.NewLine + additionalResult;
-                }
-            }
-        }
-
-        return result;
-    }
-
-    internal static async Task<bool> ProcessDownloadResult(Config config, string id, string result, string hashCode, Func<bool, string, Task> updateFunc)
-    {
-        if (result.IsNullOrEmpty())
-        {
-            await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgSubscriptionDecodingFailed}");
+            await updateFunc?.Invoke(false, $"{hashCode}#{empty + 1}: {ResUI.MsgSubscriptionDecodingFailed}");
             return false;
         }
 
@@ -225,7 +193,7 @@ public static class SubscriptionHandler
         await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgStartParsingSubscription}");
 
         // Add servers to configuration
-        var ret = await ConfigHandler.AddBatchServers(config, result, id, true);
+        var ret = await ConfigHandler.RefreshSources(config, sources, id);
         if (ret <= 0)
         {
             Logging.SaveLog("FailedImportSubscription");

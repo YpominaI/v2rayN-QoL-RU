@@ -97,12 +97,24 @@ public class TaskManager
         }
     }
 
+    internal static bool IsDue(SubItem item, long now) =>
+        item.Enabled && item.Id.IsNotEmpty() && item.AutoUpdateInterval > 0 &&
+        now - item.UpdateTime >= item.AutoUpdateInterval * 60L;
+
+    internal static async Task RecordRefresh(string id, long updateTime, bool success)
+    {
+        if (success)
+        {
+            await SQLiteHelper.Instance.ExecuteAsync(
+                "update SubItem set UpdateTime = ? where Id = ? and Enabled = 1", updateTime, id);
+        }
+    }
+
     private async Task UpdateTaskRunSubscription()
     {
         var updateTime = ((DateTimeOffset)DateTime.Now).ToUnixTimeSeconds();
         var lstSubs = (await AppManager.Instance.SubItems())?
-            .Where(t => t.AutoUpdateInterval > 0)
-            .Where(t => updateTime - t.UpdateTime >= t.AutoUpdateInterval * 60)
+            .Where(t => IsDue(t, updateTime))
             .ToList();
 
         if (lstSubs is not { Count: > 0 })
@@ -116,13 +128,16 @@ public class TaskManager
         {
             await SubscriptionHandler.UpdateProcess(_config, item.Id, true, async (success, msg) =>
             {
-                await _updateFunc?.Invoke(success, msg);
+                await RecordRefresh(item.Id, updateTime, success);
                 if (success)
                 {
                     Logging.SaveLog($"Update subscription end. {msg}");
                 }
+                if (_updateFunc != null)
+                {
+                    await _updateFunc(success, msg);
+                }
             });
-            await SQLiteHelper.Instance.ExecuteAsync("update SubItem set UpdateTime = ? where Id = ?", updateTime, item.Id);
             await Task.Delay(1000);
         }
     }

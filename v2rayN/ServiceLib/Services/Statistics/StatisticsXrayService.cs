@@ -98,19 +98,7 @@ public class StatisticsXrayService
                 }
             }
 
-            if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown)
-            {
-                _serverSpeedItem = new();
-                return null;
-            }
-
-            ServerSpeedItem curItem = new()
-            {
-                ProxyUp = server.ProxyUp - _serverSpeedItem.ProxyUp,
-                ProxyDown = server.ProxyDown - _serverSpeedItem.ProxyDown,
-                DirectUp = server.DirectUp - _serverSpeedItem.DirectUp,
-                DirectDown = server.DirectDown - _serverSpeedItem.DirectDown,
-            };
+            var curItem = Difference(server, _serverSpeedItem);
             _serverSpeedItem = server;
             return curItem;
         }
@@ -120,5 +108,17 @@ public class StatisticsXrayService
         }
 
         return null;
+    }
+
+    internal static ServerSpeedItem Difference(ServerSpeedItem current, ServerSpeedItem previous)
+    {
+        static long Delta(long now, long last) => now < last ? now : now - last;
+        return new()
+        {
+            ProxyUp = Delta(current.ProxyUp, previous.ProxyUp),
+            ProxyDown = Delta(current.ProxyDown, previous.ProxyDown),
+            DirectUp = Delta(current.DirectUp, previous.DirectUp),
+            DirectDown = Delta(current.DirectDown, previous.DirectDown),
+        };
     }
 }
