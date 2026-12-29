@@ -2,7 +2,8 @@ namespace ServiceLib.Services;
 
 internal static class QolReleaseNotification
 {
-    internal const string ReleasesUrl = "https://github.com/YpominaI/qol-ru/releases";
+    private const string Repository = "YpominaI/v2rayN-QoL-RU";
+    internal const string ReleasesUrl = $"https://github.com/{Repository}/releases";
     private const int CurrentRevision = 3; // v7.25.6-qol.3
     private static readonly Regex TagPattern = new(
         @"^v(?<version>[0-9]+\.[0-9]+\.[0-9]+)-qol\.(?<revision>[0-9]+)(?:-beta\.(?<beta>[0-9]+))?$");
@@ -19,7 +20,7 @@ internal static class QolReleaseNotification
         var client = new DownloadService();
         try
         {
-            var json = await client.TryDownloadString("https://api.github.com/repos/YpominaI/qol-ru/releases?per_page=30",
+            var json = await client.TryDownloadString($"https://api.github.com/repos/{Repository}/releases?per_page=30",
                 settings.UpdateViaProxy, "v2rayN-QoL-RU", timeout.Token);
             return settings.NotifyQolReleases
                 ? FindNewest(JsonUtils.Deserialize<List<GitHubRelease>>(json) ?? [], currentVersion, CurrentRevision)

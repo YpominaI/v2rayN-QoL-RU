@@ -2,6 +2,12 @@
 
 Обновлено 29 декабря 2026 года. Приоритеты и условия следующих выпусков записаны в [SPEC.md](SPEC.md).
 
+## Переименование репозитория, 29 декабря
+
+Новый адрес: [YpominaI/v2rayN-QoL-RU](https://github.com/YpominaI/v2rayN-QoL-RU). Все девять релизов сохранились. Старый и новый адреса API релизов и ZIP выпуска 3 вернули HTTP 200 с учётом перенаправлений. Для проверки аттестации выпуска 3 требуется прежнее имя репозитория. Команда из README проверена на релизном архиве.
+
+Обновлены адреса в уведомлениях клиента и условие запуска задания GitHub Actions. В отдельной сборке тестов с изменённым исходником `QolReleaseNotification.cs` и остальной библиотекой из выпуска 3 прошли 298 из 298 тестов. Релизный workflow не запускали, новую сборку клиента не выпускали.
+
 ## Комплексные тесты и проверка автопривязки, 29 декабря
 
 В `ConfigHandlerSip008SubscriptionTests` добавлены четыре варианта одного цикла: SIP008 в виде массива или объекта, каждый с двумя значениями `KeepOlderDedupl`. При обрезанном ответе проверяются сообщение без содержимого подписки, активный профиль, порядок нод в сохранённой цепочке и связь двух выходов в конфигурации Xray. После корректного ответа с дублем проверяются ручной профиль, активная нода, динамическая группа, трафик в памяти и SQLite, вход TUN и перехват DNS в конфигурации sing-box. Ручная цепочка после успешной замены нод остаётся отдельной проблемой из аудита.
@@ -24,9 +30,9 @@ TUnit 1.73.19: прошли 298 из 298, пропусков нет. Из-за �
 
 ## Опубликовано
 
-[v7.25.6-qol.3](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.3) от 13 декабря 2026 года, статус **Latest**. [ZIP Windows x64](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) весит 176 246 865 байт. SHA-256: `a4b424643bd2b50732c322fc40fa5e5b81c3f3e9d713bfc9a31b711ca2747c3a`.
+[v7.25.6-qol.3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) от 13 декабря 2026 года, статус **Latest**. [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) весит 176 246 865 байт. SHA-256: `a4b424643bd2b50732c322fc40fa5e5b81c3f3e9d713bfc9a31b711ca2747c3a`.
 
-GitHub подтвердил подписи коммита `8372540d` и тега `v7.25.6-qol.3`. [GitHub Actions](https://github.com/YpominaI/qol-ru/actions/runs/49100994550) собрал Windows x64, прошли 294 из 294 тестов. Аттестация ZIP проверена по тегу, коммиту и workflow. В архиве 70 файлов, от выпуска 2 отличается только `v2rayN.exe`.
+GitHub подтвердил подписи коммита `8372540d` и тега `v7.25.6-qol.3`. [GitHub Actions](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/49100994550) собрал Windows x64, прошли 294 из 294 тестов. Аттестация ZIP проверена по тегу, коммиту и workflow. В архиве 70 файлов, от выпуска 2 отличается только `v2rayN.exe`.
 
 ### Проверка релизного ZIP в Windows 11
 
@@ -57,7 +63,7 @@ GitHub подтвердил подписи коммита `8372540d` и тега
 
 ## Выпуск 2
 
-[v7.25.6-qol.2](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.2) от 10 декабря 2026 года, коммит `34e37579`. [ZIP Windows x64](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) весит 176 233 488 байт. SHA-256: `1d3a764d0a058d8e7d462a0e31f12974a5dda51d611af5ef25513d24cfcc905b`.
+[v7.25.6-qol.2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.2) от 10 декабря 2026 года, коммит `34e37579`. [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) весит 176 233 488 байт. SHA-256: `1d3a764d0a058d8e7d462a0e31f12974a5dda51d611af5ef25513d24cfcc905b`.
 
 - GitHub Actions собрал ZIP из подписанного тега. Аттестация прошла проверку. Публичный архив скачан без авторизации; его хеш совпал с хешем архива из Windows 11 ВМ.
 - Обновление с `v7.25.6-qol.1` сохранило настройки, базу, ручную ноду и активный профиль. Клиент пережил неудачное обновление подписки, затем импортировал SIP008 с числовым и строковым портами.
@@ -65,7 +71,7 @@ GitHub подтвердил подписи коммита `8372540d` и тега
 
 ## Выпуск 1
 
-[v7.25.6-qol.1](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.1) от 7 декабря 2026 года, коммит `a328ec63`. [ZIP Windows x64](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) весит 171 689 756 байт. SHA-256: `0c9ed5735e54800310aa0547a042276ede0905fa2ac4f02d39e2c0f06dc65eed`.
+[v7.25.6-qol.1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.1) от 7 декабря 2026 года, коммит `a328ec63`. [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) весит 171 689 756 байт. SHA-256: `0c9ed5735e54800310aa0547a042276ede0905fa2ac4f02d39e2c0f06dc65eed`.
 
 - В комплекте Xray `26.10.10`, sing-box `1.14.3`, Mihomo `1.19.29` и RUv1 `202612061225` (2 `.dat` и 7 `.srs`). Источники и лицензии указаны в [THIRD-PARTY.md](THIRD-PARTY.md).
 - Обновление подписки записывает новый список и удаляет старый в одной транзакции SQLite. Невалидный ответ сохраняет старый список. При успешной замене клиент сохраняет ручные профили, восстанавливает выбор ноды и переносит статистику для совпавших профилей.

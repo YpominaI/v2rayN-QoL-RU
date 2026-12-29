@@ -56,10 +56,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -OfficialPac
 
 ### Как проверить архив
 
-Сверьте SHA-256 скачанного ZIP с описанием релиза. Для ZIP с аттестацией GitHub Actions можно проверить, из какого репозитория и workflow он получен:
+Сверьте SHA-256 скачанного ZIP с описанием релиза. Для проверки аттестации GitHub Actions используйте имя репозитория на момент сборки. Для выпуска `v7.25.6-qol.3` и более ранних архивов с аттестацией:
 
 ```powershell
-gh attestation verify .\v2rayN-QoL-RU-windows-x64.zip --repo YpominaI/qol-ru --signer-workflow YpominaI/qol-ru/.github/workflows/qol-release.yml
+gh attestation verify .\v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip --repo YpominaI/qol-ru --signer-workflow YpominaI/qol-ru/.github/workflows/qol-release.yml
+```
+
+Для архивов, собранных после переименования:
+
+```powershell
+gh attestation verify .\v2rayN-QoL-RU-windows-x64.zip --repo YpominaI/v2rayN-QoL-RU --signer-workflow YpominaI/v2rayN-QoL-RU/.github/workflows/qol-release.yml
 ```
 
 Подставьте фактическое имя ZIP. Для независимой сверки соберите тот же тег на Windows x64, распакуйте оба ZIP в разные папки и выполните:
@@ -80,7 +86,7 @@ Get-FileHash -Algorithm SHA256 .\downloaded\v2rayN.exe, .\rebuilt\v2rayN.exe
 
 ## Обратная связь
 
-В [Issues](https://github.com/YpominaI/qol-ru/issues) укажите версию QoL, ядро, выбранный маршрут и состояние TUN и системного прокси. Для проблем с zapret укажите также версию Flowseal и название стратегии. Если прикладываете лог, уберите из него адреса нод, ссылки подписок и ключи.
+В [Issues](https://github.com/YpominaI/v2rayN-QoL-RU/issues) укажите версию QoL, ядро, выбранный маршрут и состояние TUN и системного прокси. Для проблем с zapret укажите также версию Flowseal и название стратегии. Если прикладываете лог, уберите из него адреса нод, ссылки подписок и ключи.
 
 Для сообщений об уязвимостях см. [SECURITY.md](SECURITY.md).
 
@@ -90,12 +96,12 @@ Get-FileHash -Algorithm SHA256 .\downloaded\v2rayN.exe, .\rebuilt\v2rayN.exe
 
 | Версия | Архив для Windows x64 |
 |---|---|
-| [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.3) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) |
-| [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.2) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) |
-| [7.25.6 QoL RU, выпуск 1](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.1) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) |
-| [Бета 6](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.6) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.6/v2rayN-QoL-RU-7.25.6-beta.6-windows-x64.zip) |
-| [Бета 5](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.5) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.5/v2rayN-QoL-RU-7.25.6-beta.5-windows-x64.zip) |
-| [Бета 4](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.4) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.4/v2rayN-QoL-RU-7.25.6-beta.4-windows-x64.zip) |
-| [Бета 3](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.3) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.3/v2rayN-QoL-RU-7.25.6-beta.3-windows-x64.zip) |
-| [Бета 2](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.2) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.2/v2rayN-QoL-RU-7.25.6-beta.2-windows-x64.zip) |
-| [Бета 1](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.1) | [Скачать ZIP](https://github.com/YpominaI/qol-ru/releases/download/v7.25.6-qol-beta.1/v2rayN-QoL-RU-7.25.6-beta.1-windows-x64.zip) |
+| [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) |
+| [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.2) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) |
+| [7.25.6 QoL RU, выпуск 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.1) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) |
+| [Бета 6](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.6) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.6/v2rayN-QoL-RU-7.25.6-beta.6-windows-x64.zip) |
+| [Бета 5](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.5) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.5/v2rayN-QoL-RU-7.25.6-beta.5-windows-x64.zip) |
+| [Бета 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.4) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.4/v2rayN-QoL-RU-7.25.6-beta.4-windows-x64.zip) |
+| [Бета 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.3) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.3/v2rayN-QoL-RU-7.25.6-beta.3-windows-x64.zip) |
+| [Бета 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.2) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.2/v2rayN-QoL-RU-7.25.6-beta.2-windows-x64.zip) |
+| [Бета 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.1) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol-beta.1/v2rayN-QoL-RU-7.25.6-beta.1-windows-x64.zip) |

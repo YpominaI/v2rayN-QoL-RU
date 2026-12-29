@@ -1,6 +1,6 @@
 # История выпусков v2rayN QoL RU
 
-## [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.3)
+## [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3)
 
 - Импорт SIP008 пропускает пустые записи и серверы без адреса. Если пригодных нод нет, клиент сохраняет прежнюю подписку и активный профиль, в том числе при заданном пользовательском ядре.
 - Автоочистка дублей сохраняет ручные профили. Тело ответа подписки больше не выводится в сообщениях и журнале.
@@ -9,7 +9,7 @@
 - Реал-пинг по алгоритму v2rayN учитывает только ответы HTTP 2xx.
 - При сбое загрузки или установки Geo клиент сообщает об ошибке. Проверенные файлы RUv1 той же версии используются повторно.
 
-## [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.2)
+## [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.2)
 
 - Сборка кандидата Windows x64 в GitHub Actions с аттестацией ZIP. SDK закреплён для сверки `v2rayN.exe`.
 - Проверка хешей при загрузке встроенного набора RUv1. Записи Geo, содержащие только имя, больше не делают весь `.dat` непригодным.
@@ -19,30 +19,30 @@
 - Служба zapret с копией `(TUN N)` может обновлять номер выбранного адаптера автоматически.
 - Импорт SIP008 принимает числовые и строковые порты. Ответ без пригодных профилей сохраняет прежнюю подписку и активную ноду.
 
-## [7.25.6 QoL RU](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol.1)
+## [7.25.6 QoL RU](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.1)
 
 Первая стабильная сборка. Обновление подписки сохраняет старые профили при ошибке. В sing-box сохраняются параметры пути WebSocket после извлечения `ed`.
 
-## [Бета 6](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.6)
+## [Бета 6](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.6)
 
 Отказ UAC сбрасывает переключатель TUN. Ожидание SOCKS5 увеличено до 35 секунд, с ранним выходом при остановке ядра. При обрезанном `.srs` используется комплектное правило.
 
-## [Бета 5](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.5)
+## [Бета 5](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.5)
 
 Добавлены офлайн-базы RUv1, ожидание готовности Xray перед запуском вспомогательного sing-box и приоритет внутренних маршрутов DNS в Xray.
 
-## [Бета 4](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.4)
+## [Бета 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.4)
 
 Добавлены открытые ссылки `happ://add/` и HWID у HTTPS-подписок. Лицензии собраны в папке `licenses`.
 
-## [Бета 3](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.3)
+## [Бета 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.3)
 
 Массовый реал-пинг и UDP-проверка заранее пропускают VLESS-профили, которые комплектный Xray отклоняет.
 
-## [Бета 2](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.2)
+## [Бета 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.2)
 
 Индекс по ID ускорил запись результатов проверок и сохранение порядка нод. Таблица читает согласованный снимок результатов.
 
-## [Бета 1](https://github.com/YpominaI/qol-ru/releases/tag/v7.25.6-qol-beta.1)
+## [Бета 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol-beta.1)
 
 Первый публичный ZIP с маршрутами RUv1, настройкой Flowseal для TUN, историей проверок и настройками столбцов и подписок.
