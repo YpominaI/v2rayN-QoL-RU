@@ -7,6 +7,10 @@ on:
         description: Build experimental Desktop packages as well
         type: boolean
         default: false
+      mac_runner:
+        description: macOS host for the Apple Silicon package
+        type: choice
+        options: [macos-latest, macos-15-intel]
 
 permissions:
   contents: read
@@ -76,15 +80,15 @@ jobs:
           ZIP: ${{ steps.package.outputs.zip }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          Copy-Item -LiteralPath $env:BUNDLE -Destination "$env:ZIP.sig"
-          gh attestation verify $env:ZIP -R $env:GITHUB_REPOSITORY --bundle "$env:ZIP.sig" --source-digest $env:GITHUB_SHA
+          Copy-Item -LiteralPath $env:BUNDLE -Destination "$env:ZIP.sig.json"
+          gh attestation verify $env:ZIP -R $env:GITHUB_REPOSITORY --bundle "$env:ZIP.sig.json" --source-digest $env:GITHUB_SHA
       - name: Store the candidate for VM verification
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qol-ru-windows-x64
           path: |
             ${{ steps.package.outputs.zip }}
-            ${{ steps.package.outputs.zip }}.sig
+            ${{ steps.package.outputs.zip }}.sig.json
             ${{ steps.package.outputs.sums }}
           if-no-files-found: error
           compression-level: 0
@@ -99,7 +103,8 @@ jobs:
           - { rid: win-x86, os: windows-2025 }
           - { rid: linux-x64, os: ubuntu-24.04 }
           - { rid: linux-arm64, os: ubuntu-24.04-arm }
-          - { rid: osx-arm64, os: macos-latest }
+          - rid: osx-arm64
+            os: ${{ inputs.mac_runner || 'macos-latest' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -134,8 +139,8 @@ jobs:
           $dist = Join-Path $env:RUNNER_TEMP dist
           $packages = @(Get-ChildItem $dist -File)
           foreach ($file in $packages) {
-            Copy-Item -LiteralPath $env:BUNDLE -Destination "$($file.FullName).sig"
-            gh attestation verify $file.FullName -R $env:GITHUB_REPOSITORY --bundle "$($file.FullName).sig" --source-digest $env:GITHUB_SHA
+            Copy-Item -LiteralPath $env:BUNDLE -Destination "$($file.FullName).sig.json"
+            gh attestation verify $file.FullName -R $env:GITHUB_REPOSITORY --bundle "$($file.FullName).sig.json" --source-digest $env:GITHUB_SHA
             if ($LASTEXITCODE) { throw "Signature verification failed: $file" }
             "$((Get-FileHash $file.FullName).Hash.ToLowerInvariant())  $($file.Name)" >> "$dist/SHA256SUMS.txt"
           }

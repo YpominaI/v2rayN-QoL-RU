@@ -74,8 +74,13 @@ foreach ($program in $programs) {
 if (!$IsWindows) {
     Get-ChildItem "$stage/bin" -File -Recurse | Where-Object Extension -eq '' | ForEach-Object { chmod 755 $_.FullName }
 }
-& "$stage/bin/xray/xray$ext" version
-& "$stage/bin/sing_box/sing-box$ext" version
+if ($IsMacOS -and (uname -m) -ne 'arm64') {
+    foreach ($program in $programs) { lipo -verify_arch arm64 "$stage/$program" }
+    Write-Warning 'Intel host: ARM64 executables inspected only.'
+} else {
+    & "$stage/bin/xray/xray$ext" version
+    & "$stage/bin/sing_box/sing-box$ext" version
+}
 if ($IsMacOS) {
     bash scripts/package-macos.sh $stage $dist $name $version
 } else {
