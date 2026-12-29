@@ -1,6 +1,18 @@
 # Состояние v2rayN QoL RU
 
-Обновлено 29 декабря 2026 года. Приоритеты и условия следующих выпусков записаны в [SPEC.md](SPEC.md).
+Обновлено 30 декабря 2026 года. Приоритеты и условия следующих выпусков записаны в [SPEC.md](SPEC.md).
+
+## [Выпуск 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4), 29 декабря
+
+[ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol.4-windows-x64.zip) опубликован как **Latest**. После публикации архив скачан без авторизации (HTTP 200, 176 247 807 байт). SHA-256 совпал с аттестацией и проверенным в ВМ архивом: `4f3c3a1b0c016e6733c0e56728d4b20c58b40ebcda19400df3a1409a8aed2878`.
+
+Подписанные теги `v7.25.6-qol.4` и `v7.25.6-qol.4-desktop.1` указывают на `c45f5a1b`. [GitHub Actions](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/52607116208) собрал десять пакетов. В каждом из пяти заданий Windows и Linux прошли 306 из 306 тестов ServiceLib. Для macOS Apple Silicon проверили структуру переносного ZIP, запуск на Mac не проверяли.
+
+В ZIP Windows x64 проверены аттестация по тегу и коммиту, CRC и состав 70 файлов. По сравнению с выпуском 3 изменился только `v2rayN.exe`. При распаковке поверх выпуска 3 в Windows 11 база профилей и настройки сохранились побайтно.
+
+На чистой установке и после обновления отказ UAC вернул переключатель TUN в выключенное положение, клиент и системный прокси остались включены. После подтверждения UAC Xray запустился перед sing-box. В автономной ВМ проверены комплектное правило RUv1, маршрут `0.0.0.0/0`, прямой и проксируемый DNS по уникальным ответам и журналам обоих серверов, HTTP 200 с контрольным телом через TUN без системного прокси. Реальные ноды проверяли на кандидате. Причина периодических тайм-аутов UDP не установлена.
+
+[Предрелиз Desktop](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4-desktop.1) содержит девять пакетов Windows x86 и ARM64, Linux x64 и ARM64, macOS Apple Silicon. Проверены аттестации всех пакетов. После публикации скачаны и сверены все 19 файлов, включая девять `.sig.json` и `SHA256SUMS.txt`. Стабильным остался выпуск 4 для Windows x64.
 
 ## Локальные исправления по аудиту, 29 декабря
 
@@ -73,9 +85,9 @@ TUnit 1.73.19: прошли 298 из 298, пропусков нет. Из-за �
 
 Ранее собранные тесты с релизной `ServiceLib.dll` на .NET 10.0.9 прошли 294/294. SDK 10.0.404 отсутствовал. ВМ и живой TUN в этом проходе не запускали. Причина UDP-тайм-аутов остаётся открытой.
 
-## Опубликовано
+## Выпуск 3
 
-[v7.25.6-qol.3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) от 13 декабря 2026 года, статус **Latest**. [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) весит 176 246 865 байт. SHA-256: `a4b424643bd2b50732c322fc40fa5e5b81c3f3e9d713bfc9a31b711ca2747c3a`.
+[v7.25.6-qol.3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) от 13 декабря 2026 года. [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) весит 176 246 865 байт. SHA-256: `a4b424643bd2b50732c322fc40fa5e5b81c3f3e9d713bfc9a31b711ca2747c3a`.
 
 GitHub подтвердил подписи коммита `8372540d` и тега `v7.25.6-qol.3`. [GitHub Actions](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/49100994550) собрал Windows x64, прошли 294 из 294 тестов. Аттестация ZIP проверена по тегу, коммиту и workflow. В архиве 70 файлов, от выпуска 2 отличается только `v2rayN.exe`.
 
