@@ -142,13 +142,22 @@ jobs:
           sudo rpm --root "$rpmroot" --dbpath /var/lib/rpm --nodeps -V v2rayn-qol-ru
           for root in '' "$rpmroot"; do
             export HOME="$(mktemp -d)"
+            export XDG_DATA_HOME="$HOME/.local/share" XDG_CONFIG_HOME="$HOME/.config"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
             xvfb-run -a bash -ec '
               "$1/opt/v2rayn-qol-ru/v2rayN" &
               pid=$!
               trap "kill $pid 2>/dev/null || true" EXIT
               timeout 60 xdotool search --sync --onlyvisible --name "v2rayN"
+              db="$XDG_DATA_HOME/v2rayN/guiConfigs/guiNDB.db"
+              for i in {1..45}; do
+                if test -s "$db"; then break; fi
+                kill -0 "$pid"
+                sleep 1
+              done
               kill -0 "$pid"
-              find "$HOME" -name guiNDB.db -size +0c | grep .
+              find "$HOME" -name guiNDB.db
+              test -s "$db"
             ' smoke "$root"
           done
           sudo dpkg -r v2rayn-qol-ru
