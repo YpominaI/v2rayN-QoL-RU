@@ -364,6 +364,101 @@ public class ConfigHandlerSip008SubscriptionTests
         await resolved[0].Port.Should().BeEqualTo(8388);
     }
 
+    [Test]
+    [Arguments(true, true)]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    [Arguments(false, false)]
+    public async Task SubscriptionCycle_RejectsBrokenRefreshThenRecoversWithTrafficAndManualProfile(
+        bool objectFormat, bool keepOlder)
+    {
+        var config = Setup();
+        config.GuiItem.DeduplicateAfterSubscriptionUpdate = true;
+        config.GuiItem.KeepOlderDedupl = keepOlder;
+        config.GuiItem.EnableStatistics = true;
+        var db = SQLiteHelper.Instance;
+        db.CreateTable<ServerStatItem>();
+        var id = Guid.NewGuid().ToString();
+        var cache = (ConcurrentDictionary<string, ServerStatItem>)typeof(StatisticsManager)
+            .GetField("_stats", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(StatisticsManager.Instance)!;
+        var tracked = new HashSet<string>();
+        var messages = new List<string>();
+        Task<bool> Refresh(string body) => SubscriptionHandler.ProcessDownloadResult(config, id, body, "test",
+            (_, text) => { messages.Add(text); return Task.CompletedTask; });
+        var chainId = Guid.NewGuid().ToString();
+        try
+        {
+            await ConfigHandler.AddBatchServers(config, CreateDocument("8389", false), id, false);
+            var manual = (await AppManager.Instance.ProfileItems(id))!.Single();
+            await (await Refresh(CreateDocument("8388", objectFormat))).Should().BeTrue();
+            var original = (await AppManager.Instance.ProfileItems(id))!.Single(p => p.IsSub);
+            config.IndexId = original.IndexId;
+            tracked.Add(original.IndexId);
+            cache[original.IndexId] = new ServerStatItem { IndexId = original.IndexId, TotalDown = 123 };
+            await db.InsertAsync(cache[original.IndexId]);
+            var chain = CoreConfigTestFactory.CreateProxyChainNode(ECoreType.Xray, chainId, "chain",
+                [manual.IndexId, original.IndexId]);
+            await db.InsertAsync(chain);
+
+            const string broken = """{"servers":[{"remarks":"private-marker","server_port":""";
+            await (await Refresh(broken)).Should().BeFalse();
+            await messages.Any(m => m.Contains("private-marker")).Should().BeFalse();
+            await config.IndexId.Should().BeEqualTo(original.IndexId);
+            var stored = await AppManager.Instance.GetProfileItem(chain.IndexId);
+            var children = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(stored!.GetProtocolExtra());
+            await children.Select(p => p.IndexId).SequenceEqual([manual.IndexId, original.IndexId]).Should().BeTrue();
+            var xray = CoreConfigTestFactory.CreateContext(config, stored!, ECoreType.Xray);
+            xray.AllProxiesMap[chainId] = stored!;
+            foreach (var child in children)
+            {
+                xray.AllProxiesMap[child.IndexId] = child;
+            }
+            var fallback = new CoreConfigV2rayService(xray).GenerateClientConfigContent();
+            await fallback.Success.Should().BeTrue();
+            var output = JsonUtils.Deserialize<V2rayConfig>(fallback.Data!.ToString())!;
+            var hops = output.outbounds.Where(o => o.protocol == "shadowsocks").ToList();
+            await hops.Count.Should().BeEqualTo(2);
+            var dialer = hops.Single(o => o.tag == Global.ProxyTag).streamSettings?.sockopt?.dialerProxy;
+            await hops.Any(o => o.tag != Global.ProxyTag && o.tag == dialer).Should().BeTrue();
+
+            var doc = CreateDocument("\"8388\"", false);
+            await (await Refresh($"{doc[..^1]},{doc[1..]}")).Should().BeTrue();
+            var rows = (await AppManager.Instance.ProfileItems(id))!;
+            await rows.Count.Should().BeEqualTo(2);
+            await rows.Single(p => !p.IsSub).IndexId.Should().BeEqualTo(manual.IndexId);
+            var active = rows.Single(p => p.IsSub);
+            await config.IndexId.Should().BeEqualTo(active.IndexId);
+            var dynamicGroup = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(
+                new ProtocolExtraItem { SubChildItems = id });
+            await dynamicGroup.Any(p => p.IndexId == active.IndexId).Should().BeTrue();
+            await cache[active.IndexId].TotalDown.Should().BeEqualTo(123L);
+            var saved = await db.TableAsync<ServerStatItem>().FirstAsync(s => s.IndexId == active.IndexId);
+            await saved.TotalDown.Should().BeEqualTo(123L);
+
+            config.TunModeItem.EnableTun = true;
+            var context = CoreConfigTestFactory.CreateContext(config, active, ECoreType.sing_box) with
+            {
+                IsTunEnabled = true,
+            };
+            var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            await result.Success.Should().BeTrue().Because($"config generation: {result.Msg}");
+            var generated = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+            await generated.inbounds.Any(i => i.type == "tun").Should().BeTrue();
+            await generated.outbounds.Any(o => o.type == "shadowsocks" && o.server_port == 8388).Should().BeTrue();
+            await generated.route.rules.Any(r => r.action == "hijack-dns").Should().BeTrue();
+        }
+        finally
+        {
+            await db.ExecuteAsync("DELETE FROM ProfileItem WHERE IndexId = ?", chainId);
+            foreach (var key in tracked.Union(await AppManager.Instance.ProfileItemIndexes(id) ?? []))
+            {
+                cache.TryRemove(key, out _);
+                await db.ExecuteAsync("DELETE FROM ServerStatItem WHERE IndexId = ?", key);
+            }
+            await db.ExecuteAsync("DELETE FROM ProfileItem WHERE Subid = ?", id);
+        }
+    }
+
     private static string CreateDocument(string port, bool useObject)
     {
         var server = $$"""
