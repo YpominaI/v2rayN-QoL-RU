@@ -4,7 +4,7 @@ internal static class QolReleaseNotification
 {
     private const string Repository = "YpominaI/v2rayN-QoL-RU";
     internal const string ReleasesUrl = $"https://github.com/{Repository}/releases";
-    private const int CurrentRevision = 3; // v7.25.6-qol.3
+    private const int CurrentRevision = 4; // v7.25.6-qol.4
     private static readonly Regex TagPattern = new(
         @"^v(?<version>[0-9]+\.[0-9]+\.[0-9]+)-qol\.(?<revision>[0-9]+)(?:-beta\.(?<beta>[0-9]+))?$");
 

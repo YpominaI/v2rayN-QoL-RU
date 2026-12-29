@@ -94,10 +94,11 @@ Get-FileHash -Algorithm SHA256 .\downloaded\v2rayN.exe, .\rebuilt\v2rayN.exe
 
 ## Релизы
 
-[Тестовые пакеты для Windows ARM64 и x86, Linux и macOS Apple Silicon](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3-desktop.1). Для macOS доступен переносной ZIP без проверки запуска на Mac.
+[Тестовые пакеты для Windows ARM64 и x86, Linux и macOS Apple Silicon](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4-desktop.1). Для macOS доступен переносной ZIP без проверки запуска на Mac.
 
 | Версия | Архив для Windows x64 |
 |---|---|
+| [7.25.6 QoL RU, выпуск 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol.4-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.2) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.1) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) |
