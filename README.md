@@ -1,10 +1,13 @@
 # v2rayN QoL RU
 
-Форк [v2rayN Desktop 7.25.6](https://github.com/2dust/v2rayN/releases/tag/7.25.6) с маршрутами для российских сайтов и настройкой zapret для TUN. В таблице можно сравнивать ноды по истории проверок. Сборка для **Windows x64** по умолчанию запускается на русском.
+Форк [v2rayN Desktop 7.25.6](https://github.com/2dust/v2rayN/releases/tag/7.25.6) для Windows и Linux с маршрутами для российских сайтов и историей проверок нод. В Windows доступна автопривязка zapret для TUN.
 
 ## Как установить
 
-Скачайте ZIP для Windows x64 из [списка релизов](#релизы), распакуйте в отдельную папку и запустите `v2rayN.exe`. Клиент сам создаст настройки. Добавьте свои ноды или подписки.
+Выберите [пакет для своей системы](#релизы). Перед обновлением сохраните резервную копию настроек и профилей.
+
+- **Windows:** распакуйте ZIP и запустите `v2rayN.exe`. При смене архитектуры используйте новую папку, чтобы не смешать библиотеки разных версий.
+- **Linux:** установите DEB или RPM через пакетный менеджер и откройте v2rayN QoL RU из меню приложений. Для переносной версии распакуйте ZIP и запустите `./v2rayN` из каталога приложения.
 
 ![Главное окно v2rayN QoL RU с демонстрационными нодами, результатами проверок и меню маршрутов RUv1](docs/main-window.png)
 
@@ -78,7 +81,7 @@ Get-FileHash -Algorithm SHA256 .\downloaded\v2rayN.exe, .\rebuilt\v2rayN.exe
 
 ## Поддерживаемые версии
 
-Стабильная ветка: v2rayN Desktop 7.25.6 для Windows x64, Xray `26.10.10`, sing-box `1.14.3`, Mihomo `1.19.29`. Исправления upstream переносим точечно и проверяем на стабильной ветке. Новые ядра проходят отдельную проверку перед включением в ZIP. Переход на v2rayN 8.x готовится отдельно; экспериментальные сборки после проверки в ВМ выходят как `pre-release`.
+Стабильная ветка: v2rayN Desktop 7.25.6. В комплект Windows x64 входят Xray `26.10.10`, sing-box `1.14.3`, Mihomo `1.19.29`. Состав и версии ядер на других платформах могут отличаться. Исправления upstream переносим точечно и проверяем на стабильной ветке. Новые ядра проходят отдельную проверку перед включением в ZIP. Переход на v2rayN 8.x готовится отдельно; экспериментальные сборки после проверки в ВМ выходят как `pre-release`.
 
 Встроенный источник RUv1 привязан к выпуску Runetfreedom из [манифеста](v2rayN/ServiceLib/Sample/ruv1-release.json). При скачивании клиент сверяет SHA-256 `.dat` и архива с `.srs` до замены файлов. Явно настроенные сторонние источники используют свои файлы, для которых в манифесте нет контрольных сумм.
 
@@ -94,11 +97,22 @@ Get-FileHash -Algorithm SHA256 .\downloaded\v2rayN.exe, .\rebuilt\v2rayN.exe
 
 ## Релизы
 
-[Тестовые пакеты для Windows ARM64 и x86, Linux и macOS Apple Silicon](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4-desktop.1). Для macOS доступен переносной ZIP без проверки запуска на Mac.
+**[Стабильный выпуск 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4)** · [Проверка подписей](docs/desktop-candidates.md#как-проверить-подпись)
+
+| Система | Скачать |
+|---|---|
+| Windows x64 | [ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol.4-windows-x64.zip) |
+| Windows ARM64 | [ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-win-arm64.zip) |
+| Windows x86 (32 бита) | [ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-win-x86.zip) |
+| Linux x64 | [ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-x64.zip) · [DEB](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-x64.deb) · [RPM](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-x64.rpm) |
+| Linux ARM64 | [ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-arm64.zip) · [DEB](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-arm64.deb) · [RPM](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol%2Bc45f5a1b-linux-arm64.rpm) |
+
+[Экспериментальный ZIP для macOS Apple Silicon](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4-desktop.1) собран на Linux. Запуск на Mac не проверен.
+
+### Предыдущие выпуски Windows x64
 
 | Версия | Архив для Windows x64 |
 |---|---|
-| [7.25.6 QoL RU, выпуск 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol.4-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 3](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.3) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.3/v2rayN-QoL-RU-7.25.6-qol.3-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 2](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.2) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.2/v2rayN-QoL-RU-7.25.6-qol.2-windows-x64.zip) |
 | [7.25.6 QoL RU, выпуск 1](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.1) | [Скачать ZIP](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.1/v2rayN-QoL-RU-7.25.6-windows-x64.zip) |

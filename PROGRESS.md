@@ -4,6 +4,8 @@
 
 ## [Выпуск 4](https://github.com/YpominaI/v2rayN-QoL-RU/releases/tag/v7.25.6-qol.4), 29 декабря
 
+30 декабря в стабильный выпуск добавлены восемь пакетов Windows ARM64 и x86, Linux x64 и ARM64 без пересборки. В **Latest** теперь девять пакетов, девять аттестаций и `SHA256SUMS.txt`. Проверены аттестации и SHA-256 всех 19 файлов после скачивания без авторизации. Старые ссылки сохранены. В метаданных DEB и RPM осталась пометка `candidate`. RPM проверяли в отдельном корне Ubuntu без разрешения зависимостей, запуск на Fedora не проверяли. Экспериментальной остаётся macOS Apple Silicon.
+
 [ZIP Windows x64](https://github.com/YpominaI/v2rayN-QoL-RU/releases/download/v7.25.6-qol.4/v2rayN-QoL-RU-7.25.6-qol.4-windows-x64.zip) опубликован как **Latest**. После публикации архив скачан без авторизации (HTTP 200, 176 247 807 байт). SHA-256 совпал с аттестацией и проверенным в ВМ архивом: `4f3c3a1b0c016e6733c0e56728d4b20c58b40ebcda19400df3a1409a8aed2878`.
 
 Подписанные теги `v7.25.6-qol.4` и `v7.25.6-qol.4-desktop.1` указывают на `c45f5a1b`. [GitHub Actions](https://github.com/YpominaI/v2rayN-QoL-RU/actions/runs/52607116208) собрал десять пакетов. В каждом из пяти заданий Windows и Linux прошли 306 из 306 тестов ServiceLib. Для macOS Apple Silicon проверили структуру переносного ZIP, запуск на Mac не проверяли.
